@@ -1,12 +1,15 @@
 import type { Statut } from "@/data/projets"
 
-export function StatutBadge({ statut, annee }: { statut: Statut; annee?: string }) {
+export function StatutBadge({ statut, annee }: { statut: Statut; annee: string }) {
   const enCours = statut === "En cours"
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-mono text-[11px] text-muted-foreground">
-      <span className={`h-1.5 w-1.5 rounded-full ${enCours ? "bg-primary animate-pulse" : "bg-muted-foreground/60"}`} />
-      {statut}
-      {annee && <span className="text-muted-foreground/60">· {annee}</span>}
-    </span>
+    <p className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm text-muted-foreground">
+      <span
+        aria-hidden="true"
+        className={`h-1.5 w-1.5 rounded-full ${enCours ? "bg-accent" : "bg-muted-foreground"}`}
+      />
+      <span className={enCours ? "text-foreground" : undefined}>{statut}</span>
+      <span>{annee}</span>
+    </p>
   )
 }

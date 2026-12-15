@@ -1,64 +1,78 @@
-import { useMemo, useState } from "react"
-import { ArrowUpRight, BookOpen, Code2, ExternalLink, FileText } from "lucide-react"
+import { useSearchParams } from "react-router-dom"
+import { ArrowUpRight, BookOpen, Code2, FileText, Globe } from "lucide-react"
+import { ExternalLink } from "@/components/ExternalLink"
+import { ListePuces, ListeTags } from "@/components/Listes"
 import { PageHeader } from "@/components/PageHeader"
 import { StatutBadge } from "@/components/StatutBadge"
 import { YouTubeFacade } from "@/components/YouTubeFacade"
 import { PROJETS, SECTIONS, TAGS, type Lien, type Projet, type Tag } from "@/data/projets"
 
-const lienIcon = { doc: BookOpen, code: Code2, site: ExternalLink, pdf: FileText }
+const lienIcon = { doc: BookOpen, code: Code2, site: Globe, pdf: FileText }
 
-function LienBouton({ lien }: { lien: Lien }) {
+/** `contexte` complète le libellé pour les lecteurs d'écran : « Documentation : Homelab ». */
+function LienProjet({ lien, contexte }: { lien: Lien; contexte: string }) {
   const Icon = lienIcon[lien.kind]
-  const externe = lien.href.startsWith("http")
-  return (
-    <a
-      href={lien.href}
-      target={externe ? "_blank" : undefined}
-      rel={externe ? "noopener noreferrer" : undefined}
-      className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground hover:text-primary transition-colors"
-    >
-      <Icon className="h-4 w-4" />
+  const contenu = (
+    <>
+      <Icon aria-hidden="true" className="h-4 w-4 text-primary" />
       {lien.label}
-      {externe && <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" />}
-    </a>
+      <span className="sr-only"> : {contexte}</span>
+    </>
+  )
+  if (!lien.href.startsWith("http")) {
+    return <a href={lien.href} className="text-link">{contenu}</a>
+  }
+  return (
+    <ExternalLink href={lien.href} className="text-link">
+      {contenu}
+      <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 text-muted-foreground" />
+    </ExternalLink>
   )
 }
 
-function CarteProjet({ projet }: { projet: Projet }) {
-  const large = Boolean(projet.youtubeId || projet.sousProjets)
+const estRiche = (p: Projet) => Boolean(p.youtubeId || p.sousProjets)
+
+/** Grille à deux colonnes sans trou : une carte qui resterait seule sur sa ligne prend toute la largeur. */
+function repartir(projets: Projet[]) {
+  let colonne = 0
+  return projets.map((projet, i) => {
+    const suivant = projets[i + 1]
+    const large = estRiche(projet) || (colonne === 0 && (!suivant || estRiche(suivant)))
+    colonne = large ? 0 : 1 - colonne
+    return { projet, large }
+  })
+}
+
+function CarteProjet({ projet, large }: { projet: Projet; large: boolean }) {
+  const { youtubeId, sousProjets, points, liens } = projet
   return (
-    <article className={`glass-card card-hover rounded-xl p-6 flex flex-col ${large ? "lg:col-span-2" : ""}`}>
-      <div className="flex items-start justify-between gap-4 mb-3">
+    <article id={projet.id} className={`card flex scroll-mt-24 flex-col p-5 target:border-primary/60 sm:p-6 ${large ? "lg:col-span-2" : ""}`}>
+      <div className="mb-3 flex flex-col-reverse gap-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
         <h3 className="text-lg font-semibold text-foreground">{projet.title}</h3>
         <StatutBadge statut={projet.statut} annee={projet.annee} />
       </div>
 
-      <p className="text-muted-foreground text-sm leading-relaxed">{projet.resume}</p>
+      <p className="max-w-3xl leading-relaxed">{projet.resume}</p>
 
-      <div className={large && projet.youtubeId ? "grid lg:grid-cols-2 gap-6 mt-5" : "mt-5"}>
-        {projet.youtubeId && <YouTubeFacade id={projet.youtubeId} title={`${projet.title} — trailer`} />}
+      {(youtubeId || points.length > 0) && (
+        <div className={`mt-5 ${youtubeId ? "grid gap-6 lg:grid-cols-2" : ""}`}>
+          {youtubeId && <YouTubeFacade id={youtubeId} title={`${projet.title} — trailer`} />}
+          {points.length > 0 && <ListePuces items={points} />}
+        </div>
+      )}
 
-        {projet.points.length > 0 && (
-          <ul className="space-y-2 text-sm text-muted-foreground">
-            {projet.points.map((p) => (
-              <li key={p} className="flex gap-2">
-                <span className="text-primary font-mono select-none">›</span>
-                <span>{p}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {projet.sousProjets && (
-        <div className="mt-5 grid sm:grid-cols-2 gap-3">
-          {projet.sousProjets.map((sp) => (
-            <div key={sp.title} className="rounded-lg border border-border bg-background/40 p-4 flex flex-col">
-              <h4 className="text-sm font-semibold text-foreground mb-1">{sp.title}</h4>
-              <p className="text-xs text-muted-foreground leading-relaxed flex-1">{sp.detail}</p>
+      {sousProjets && (
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          {sousProjets.map((sp, i) => (
+            <div
+              key={sp.title}
+              className={`flex flex-col rounded-lg border border-border bg-background/40 p-4 ${i < 3 ? "lg:col-span-2" : "lg:col-span-3"}`}
+            >
+              <h4 className="mb-1 text-sm font-semibold text-foreground">{sp.title}</h4>
+              <p className="flex-1 text-sm leading-relaxed text-muted-foreground">{sp.detail}</p>
               {sp.lien && (
-                <div className="mt-3">
-                  <LienBouton lien={sp.lien} />
+                <div className="mt-1">
+                  <LienProjet lien={sp.lien} contexte={sp.title} />
                 </div>
               )}
             </div>
@@ -66,16 +80,12 @@ function CarteProjet({ projet }: { projet: Projet }) {
         </div>
       )}
 
-      <div className="mt-auto pt-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
-          {projet.stack.map((s) => (
-            <span key={s} className="tag">{s}</span>
-          ))}
-        </div>
-        {projet.liens.length > 0 && (
-          <div className="flex flex-wrap gap-4">
-            {projet.liens.map((l) => (
-              <LienBouton key={l.href} lien={l} />
+      <div className="mt-auto pt-5">
+        <ListeTags items={projet.stack} />
+        {liens.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-x-6 border-t border-border pt-2">
+            {liens.map((l) => (
+              <LienProjet key={l.href} lien={l} contexte={projet.title} />
             ))}
           </div>
         )}
@@ -84,67 +94,65 @@ function CarteProjet({ projet }: { projet: Projet }) {
   )
 }
 
-const Projets = () => {
-  const [filtre, setFiltre] = useState<Tag | null>(null)
+const FILTRES: { tag: Tag | null; label: string; total: number }[] = [
+  { tag: null, label: "Tout", total: PROJETS.length },
+  ...TAGS.map((tag) => ({ tag, label: tag, total: PROJETS.filter((p) => p.tags.includes(tag)).length })),
+]
 
-  const visibles = useMemo(
-    () => (filtre ? PROJETS.filter((p) => p.tags.includes(filtre)) : PROJETS),
-    [filtre],
-  )
+const Projets = () => {
+  // Le filtre vit dans l'URL (/projets?theme=Offensif) : partageable et conservé au rechargement.
+  const [params, setParams] = useSearchParams()
+  const filtre = TAGS.find((t) => t === params.get("theme")) ?? null
+  const visibles = filtre ? PROJETS.filter((p) => p.tags.includes(filtre)) : PROJETS
 
   return (
-    <div className="max-w-6xl mx-auto px-6 py-14">
+    <div className="container-page pt-12 md:pt-20">
       <PageHeader
-        kicker="projets"
         title="Projets"
         intro="Ce que j'ai construit, testé et documenté. Chaque projet renvoie vers sa documentation complète sur la base de connaissances."
       />
 
-      {/* Filtre par tag : un seul actif, cliquer à nouveau le retire */}
-      <div className="flex flex-wrap items-center gap-2 mb-12" role="group" aria-label="Filtrer par thème">
-        <button
-          onClick={() => setFiltre(null)}
-          className={`font-mono text-xs px-3 py-1.5 rounded-md border transition-colors ${
-            filtre === null ? "border-primary text-primary" : "border-border text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          tout
-        </button>
-        {TAGS.map((t) => (
-          <button
-            key={t}
-            onClick={() => setFiltre(filtre === t ? null : t)}
-            aria-pressed={filtre === t}
-            className={`font-mono text-xs px-3 py-1.5 rounded-md border transition-colors ${
-              filtre === t ? "border-primary text-primary" : "border-border text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {t.toLowerCase()}
-          </button>
-        ))}
+      <div className="mb-12 flex flex-wrap gap-2" role="group" aria-label="Filtrer par thème">
+        {FILTRES.map(({ tag, label, total }) => {
+          const actif = filtre === tag
+          return (
+            <button
+              key={label}
+              type="button"
+              onClick={() => setParams(tag && !actif ? { theme: tag } : {}, { replace: true })}
+              aria-pressed={actif}
+              className={`inline-flex min-h-11 items-center gap-2 border px-3.5 text-sm transition-colors ${
+                actif
+                  ? "border-primary bg-primary/10 text-foreground"
+                  : "border-border text-muted-foreground hover:border-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {label}
+              <span aria-hidden="true" className={actif ? "text-primary" : undefined}>{total}</span>
+            </button>
+          )
+        })}
       </div>
+      <p role="status" className="sr-only">
+        {visibles.length > 1 ? `${visibles.length} projets affichés` : `${visibles.length} projet affiché`}
+      </p>
 
       <div className="space-y-16">
         {SECTIONS.map((section) => {
           const projets = visibles.filter((p) => p.contexte === section.id)
           if (projets.length === 0) return null
           return (
-            <section key={section.id}>
-              <div className="mb-6">
-                <h2 className="text-xl font-semibold text-foreground">{section.titre}</h2>
-                <p className="text-sm text-muted-foreground mt-1">{section.intro}</p>
-              </div>
-              <div className="grid lg:grid-cols-2 gap-5">
-                {projets.map((p) => (
-                  <CarteProjet key={p.id} projet={p} />
+            <section key={section.id} aria-labelledby={`section-${section.id}`}>
+              <h2 id={`section-${section.id}`} className="section-title">{section.titre}</h2>
+              <p className="mb-6 mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">{section.intro}</p>
+              <div className="grid gap-5 lg:grid-cols-2">
+                {repartir(projets).map(({ projet, large }) => (
+                  <CarteProjet key={projet.id} projet={projet} large={large} />
                 ))}
               </div>
             </section>
           )
         })}
-        {visibles.length === 0 && (
-          <p className="text-muted-foreground font-mono text-sm">Aucun projet pour ce filtre.</p>
-        )}
       </div>
     </div>
   )

@@ -1,83 +1,100 @@
-import { useState } from "react"
-import { NavLink, Link } from "react-router-dom"
-import { Menu, X, ArrowUpRight } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { Link, NavLink } from "react-router-dom"
+import { ArrowUpRight, Menu, X } from "lucide-react"
+import { ExternalLink } from "@/components/ExternalLink"
 import { DOCS_URL } from "@/lib/links"
 
 const navItems = [
+  { title: "Parcours", url: "/experiences" },
   { title: "Projets", url: "/projets" },
-  { title: "Expériences", url: "/experiences" },
   { title: "À propos", url: "/apropos" },
 ]
 
-const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `px-3 py-2 text-sm font-medium transition-colors duration-200 border-b-2 ${
-    isActive ? "text-foreground border-primary" : "text-muted-foreground border-transparent hover:text-foreground"
+const lienBase = "inline-flex min-h-11 items-center gap-1 px-3 text-sm font-medium transition-colors duration-200"
+
+const lienBureau = ({ isActive }: { isActive: boolean }) =>
+  `${lienBase} rounded-none border-b-2 ${
+    isActive ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
   }`
+
+const lienMobile = ({ isActive }: { isActive: boolean }) =>
+  `${lienBase} text-base ${isActive ? "bg-muted text-foreground" : "text-muted-foreground"}`
 
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const headerRef = useRef<HTMLElement>(null)
+  const boutonRef = useRef<HTMLButtonElement>(null)
+  const fermer = () => setMenuOpen(false)
+
+  // Menu mobile : se ferme avec Échap (le focus revient au bouton) ou en touchant à côté.
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return
+      setMenuOpen(false)
+      boutonRef.current?.focus()
+    }
+    const onPointerDown = (e: PointerEvent) => {
+      if (!headerRef.current?.contains(e.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener("keydown", onKeyDown)
+    document.addEventListener("pointerdown", onPointerDown)
+    return () => {
+      document.removeEventListener("keydown", onKeyDown)
+      document.removeEventListener("pointerdown", onPointerDown)
+    }
+  }, [menuOpen])
 
   return (
-    <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b border-border">
-      <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-3 group" onClick={() => setMenuOpen(false)}>
-          <img src="/logo.png" alt="" className="w-8 h-8 rounded-md object-cover" />
-          <span className="font-mono text-sm">
-            <span className="text-foreground font-medium">m.grech</span>
-            <span className="text-primary">_</span>
+    <header ref={headerRef} className="sticky top-0 z-40 border-b border-border bg-background">
+      <div className="container-page flex h-16 items-center justify-between">
+        <Link to="/" className="flex min-h-11 items-center gap-3" onClick={fermer}>
+          <img src="/logo-96.webp" alt="" width={32} height={32} className="rounded-md" />
+          <span className="font-semibold">
+            Mattéo Grech
+            <span className="sr-only"> (accueil)</span>
           </span>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-1">
+        <nav aria-label="Navigation principale" className="hidden items-center gap-1 md:flex">
           {navItems.map((item) => (
-            <NavLink key={item.url} to={item.url} className={linkClass}>
-              {item.title}
-            </NavLink>
+            <NavLink key={item.url} to={item.url} className={lienBureau}>{item.title}</NavLink>
           ))}
-          <a
-            href={DOCS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1 transition-colors"
-          >
+          <ExternalLink href={DOCS_URL} className={lienBureau({ isActive: false })}>
             Base de connaissances
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </a>
-          <Link to="/contact" className="ml-3 ios-button text-sm py-2 px-4">
-            Contact
-          </Link>
+            <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
+          </ExternalLink>
+          <Link to="/contact" className="btn-primary ml-3 px-4 text-sm">Contact</Link>
         </nav>
 
         <button
-          className="md:hidden p-2 text-muted-foreground hover:text-foreground"
-          onClick={() => setMenuOpen(!menuOpen)}
-          aria-label="Menu"
+          ref={boutonRef}
+          type="button"
+          className="-mr-3 flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-foreground md:hidden"
+          onClick={() => setMenuOpen((ouvert) => !ouvert)}
+          aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"}
           aria-expanded={menuOpen}
+          aria-controls="menu-mobile"
         >
-          {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          {menuOpen ? <X aria-hidden="true" className="h-5 w-5" /> : <Menu aria-hidden="true" className="h-5 w-5" />}
         </button>
       </div>
 
-      {menuOpen && (
-        <nav className="md:hidden border-t border-border bg-background px-6 py-4 flex flex-col gap-1">
-          {navItems.map((item) => (
-            <NavLink key={item.url} to={item.url} onClick={() => setMenuOpen(false)} className={linkClass}>
-              {item.title}
-            </NavLink>
-          ))}
-          <a
-            href={DOCS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-3 py-2 text-sm font-medium text-muted-foreground inline-flex items-center gap-1"
-          >
-            Base de connaissances <ArrowUpRight className="h-3.5 w-3.5" />
-          </a>
-          <Link to="/contact" onClick={() => setMenuOpen(false)} className="mt-2 ios-button text-sm">
-            Contact
-          </Link>
-        </nav>
-      )}
+      <nav
+        id="menu-mobile"
+        aria-label="Navigation mobile"
+        hidden={!menuOpen}
+        className={`${menuOpen ? "flex" : ""} container-page flex-col gap-1 border-t border-border py-4 md:hidden`}
+      >
+        {navItems.map((item) => (
+          <NavLink key={item.url} to={item.url} onClick={fermer} className={lienMobile}>{item.title}</NavLink>
+        ))}
+        <ExternalLink href={DOCS_URL} onClick={fermer} className={lienMobile({ isActive: false })}>
+          Base de connaissances
+          <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
+        </ExternalLink>
+        <Link to="/contact" onClick={fermer} className="btn-primary mt-2">Contact</Link>
+      </nav>
     </header>
   )
 }
