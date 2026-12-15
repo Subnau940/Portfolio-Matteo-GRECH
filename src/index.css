@@ -2,78 +2,167 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Thème sombre « Red Team sobre » : graphite + un seul accent rouge. Couleurs en HSL. */
+/* Thème sombre à deux couleurs reprises du logo, en HSL.
+   Bleu (accent) : réseau et acquis. Rouge (primary) : offensif, objectif et actions. */
 @layer base {
   :root {
     --background: 213 29% 6%;
     --foreground: 210 33% 93%;
     --card: 213 26% 9%;
-    --card-foreground: 210 33% 93%;
-    --popover: 213 26% 9%;
-    --popover-foreground: 210 33% 93%;
-    --primary: 358 75% 59%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 213 20% 14%;
-    --secondary-foreground: 210 33% 93%;
     --muted: 213 20% 14%;
-    --muted-foreground: 210 12% 62%;
-    --accent: 358 40% 14%;
-    --accent-foreground: 210 33% 93%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 214 22% 16%;
-    --input: 214 22% 16%;
-    --ring: 358 75% 59%;
+    --muted-foreground: 210 14% 68%;
+    /* primary : texte et icônes. primary-solid : fond des boutons, assez foncé pour du texte blanc (> 4.5:1). */
+    --primary: 358 80% 64%;
+    --primary-solid: 358 64% 48%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 207 90% 66%;
+    --border: 214 20% 19%;
     --radius: 0.75rem;
   }
-}
 
-@layer base {
   * {
     @apply border-border;
   }
   html {
     color-scheme: dark;
+    scrollbar-color: hsl(var(--border)) transparent;
   }
   body {
-    @apply bg-background text-foreground antialiased;
-    font-feature-settings: "cv11", "ss01";
-    background-image:
-      linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(229, 72, 77, 0.10), transparent 70%);
-    background-size: 48px 48px, 48px 48px, 100% 100%;
-    background-attachment: fixed;
-    min-height: 100vh;
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+  p, li {
+    text-wrap: pretty;
+  }
+  a, button {
+    @apply rounded-md;
+  }
+  :focus-visible {
+    @apply outline outline-2 outline-offset-4 outline-primary;
+  }
+  /* Le focus est déplacé ici par script au changement de page : pas de contour sur tout le contenu. */
+  main:focus {
+    outline: none;
   }
   ::selection {
-    background: rgba(229, 72, 77, 0.35);
+    background: hsl(var(--primary) / 0.35);
   }
-  ::-webkit-scrollbar { width: 8px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { @apply bg-muted rounded-full; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-delay: 0s !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
 @layer components {
-  .glass-card {
-    @apply bg-card/80 backdrop-blur-sm border border-border;
+  .container-page {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-6;
   }
-  .card-hover {
-    @apply transition-all duration-200 hover:border-primary/40 hover:-translate-y-0.5;
+  .card {
+    @apply rounded-xl border border-border bg-card;
   }
-  .ios-button {
-    @apply inline-flex items-center justify-center bg-primary text-primary-foreground px-5 py-2.5 rounded-lg font-semibold
-           hover:bg-primary/90 transition-colors duration-200;
+  /* Réservé aux cartes entièrement cliquables. */
+  .card-link {
+    @apply transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/50 active:translate-y-0;
   }
-  .ghost-button {
-    @apply inline-flex items-center justify-center px-5 py-2.5 rounded-lg font-semibold border border-border text-foreground
-           hover:border-primary/60 hover:text-primary transition-colors duration-200;
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 font-semibold transition-colors duration-200;
   }
-  /* Petit libellé technique : // projets */
-  .kicker {
-    @apply font-mono text-xs uppercase tracking-widest text-primary;
+  .btn-primary {
+    @apply btn bg-primary-solid text-primary-foreground hover:bg-primary-solid/85;
+  }
+  .btn-ghost {
+    @apply btn border border-border text-foreground hover:border-primary/60 hover:text-primary;
+  }
+  /* Lien texte avec une zone tactile confortable. */
+  .text-link {
+    @apply inline-flex min-h-11 items-center gap-1.5 text-sm font-medium transition-colors hover:text-primary;
+  }
+  /* Titres larges : axe de largeur d'Archivo. */
+  .titre-hero,
+  .titre-page {
+    @apply font-bold;
+    font-size: clamp(2.25rem, 5vw, 3.75rem);
+    font-stretch: 118%;
+    line-height: 1.06;
+    letter-spacing: -0.03em;
+  }
+  .titre-hero {
+    font-size: clamp(2.125rem, 5.7vw, 4.25rem);
+  }
+  .section-title {
+    @apply text-2xl font-semibold tracking-tight text-foreground md:text-3xl;
+    font-stretch: 110%;
   }
   .tag {
-    @apply font-mono text-[11px] px-2 py-0.5 rounded border border-border text-muted-foreground;
+    @apply rounded border border-border px-2 py-0.5 text-[0.8125rem] text-muted-foreground;
   }
+
+  /* Route du parcours (accueil). Chaque étape dessine le trait qui mène à la suivante. */
+  .route {
+    --noeud: 0.875rem;
+    @apply grid lg:grid-cols-7;
+  }
+  .route-etape {
+    @apply relative pb-8 pl-9 last:pb-0 lg:pb-0 lg:pl-0 lg:pt-9;
+  }
+  .route-etape::before {
+    content: "";
+    @apply absolute left-0 top-1 z-10 rounded-full border-2 border-accent bg-accent lg:top-0;
+    width: var(--noeud);
+    height: var(--noeud);
+  }
+  .route-etape:not(:last-child)::after {
+    content: "";
+    @apply absolute border-accent;
+    left: calc(var(--noeud) / 2 - 1px);
+    top: 0.75rem;
+    bottom: -0.25rem;
+    border-left-width: 2px;
+    transform-origin: top left;
+    animation: tracer-y 0.2s linear calc(var(--i) * 0.2s) backwards;
+  }
+  .route-etape[data-etat="actuel"]::before {
+    @apply border-accent bg-foreground;
+    box-shadow: 0 0 0 5px hsl(var(--accent) / 0.25);
+  }
+  .route-etape[data-etat="actuel"]:not(:last-child)::after {
+    @apply border-dashed border-primary;
+  }
+  .route-etape[data-etat="objectif"]::before {
+    @apply border-primary bg-background;
+  }
+  .route-date {
+    @apply text-muted-foreground;
+  }
+  [data-etat="actuel"] .route-date {
+    @apply font-semibold text-accent;
+  }
+  [data-etat="objectif"] .route-date {
+    @apply font-semibold text-primary;
+  }
+  @media (min-width: 1024px) {
+    .route-etape:not(:last-child)::after {
+      left: var(--noeud);
+      right: 0;
+      top: calc(var(--noeud) / 2 - 1px);
+      bottom: auto;
+      border-left-width: 0;
+      border-top-width: 2px;
+      animation-name: tracer-x;
+    }
+  }
+}
+
+@keyframes tracer-x {
+  from { transform: scaleX(0); }
+}
+@keyframes tracer-y {
+  from { transform: scaleY(0); }
 }
