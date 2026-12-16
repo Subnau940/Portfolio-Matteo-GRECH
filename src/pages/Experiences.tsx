@@ -2,6 +2,7 @@ import { ArrowUpRight, Download } from "lucide-react"
 import { ExternalLink } from "@/components/ExternalLink"
 import { ListePuces, ListeTags } from "@/components/Listes"
 import { PageHeader } from "@/components/PageHeader"
+import { RouteParcours } from "@/components/RouteParcours"
 import { SchemaNetSonar } from "@/components/SchemaNetSonar"
 import { CERTIFICATIONS, FORMATION, POSTES, STAGES } from "@/data/parcours"
 import { CV_URL } from "@/lib/links"
@@ -16,6 +17,10 @@ const Experiences = () => (
         <Download aria-hidden="true" className="h-4 w-4" /> Télécharger le CV
       </a>
     </PageHeader>
+
+    <nav aria-label="Étapes du parcours" className="mb-16 md:mb-20">
+      <RouteParcours />
+    </nav>
 
     <section aria-labelledby="alternance">
       <h2 id="alternance" className="sr-only">Alternance</h2>

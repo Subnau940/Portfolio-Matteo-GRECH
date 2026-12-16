@@ -1,5 +1,5 @@
-import { useSearchParams } from "react-router-dom"
-import { ArrowUpRight, BookOpen, Code2, FileText, Globe } from "lucide-react"
+import { useLocation, useSearchParams } from "react-router-dom"
+import { ArrowUpRight, BookOpen, ChevronDown, Code2, FileText, Globe } from "lucide-react"
 import { ExternalLink } from "@/components/ExternalLink"
 import { ListePuces, ListeTags } from "@/components/Listes"
 import { PageHeader } from "@/components/PageHeader"
@@ -30,60 +30,48 @@ function LienProjet({ lien, contexte }: { lien: Lien; contexte: string }) {
   )
 }
 
-const estRiche = (p: Projet) => Boolean(p.youtubeId || p.sousProjets)
-
-/** Grille à deux colonnes sans trou : une carte qui resterait seule sur sa ligne prend toute la largeur. */
-function repartir(projets: Projet[]) {
-  let colonne = 0
-  return projets.map((projet, i) => {
-    const suivant = projets[i + 1]
-    const large = estRiche(projet) || (colonne === 0 && (!suivant || estRiche(suivant)))
-    colonne = large ? 0 : 1 - colonne
-    return { projet, large }
-  })
-}
-
-function CarteProjet({ projet, large }: { projet: Projet; large: boolean }) {
+/** L'essentiel se lit d'un coup d'œil ; les détails techniques s'ouvrent à la demande. */
+function LigneProjet({ projet, ouvert }: { projet: Projet; ouvert: boolean }) {
   const { youtubeId, sousProjets, points, liens } = projet
   return (
-    <article id={projet.id} className={`card flex scroll-mt-24 flex-col p-5 target:border-primary/60 sm:p-6 ${large ? "lg:col-span-2" : ""}`}>
-      <div className="mb-3 flex flex-col-reverse gap-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-        <h3 className="text-lg font-semibold text-foreground">{projet.title}</h3>
-        <StatutBadge statut={projet.statut} annee={projet.annee} />
-      </div>
+    <article
+      id={projet.id}
+      data-offensif={projet.tags.includes("Offensif") || undefined}
+      className="grid scroll-mt-20 gap-x-10 gap-y-3 border-t border-border py-8 md:grid-cols-[9rem_minmax(0,1fr)]"
+    >
+      <div className="md:pt-1"><StatutBadge statut={projet.statut} annee={projet.annee} /></div>
+      <div className="max-w-3xl">
+        <h3 className="text-xl font-semibold">{projet.title}</h3>
+        <p className="mt-2 leading-relaxed text-muted-foreground">{projet.resume}</p>
+        <ListeTags items={projet.stack} className="mt-4" />
 
-      <p className="max-w-3xl leading-relaxed">{projet.resume}</p>
-
-      {(youtubeId || points.length > 0) && (
-        <div className={`mt-5 ${youtubeId ? "grid gap-6 lg:grid-cols-2" : ""}`}>
-          {youtubeId && <YouTubeFacade id={youtubeId} title={`${projet.title} — trailer`} />}
-          {points.length > 0 && <ListePuces items={points} />}
-        </div>
-      )}
-
-      {sousProjets && (
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-          {sousProjets.map((sp, i) => (
-            <div
-              key={sp.title}
-              className={`flex flex-col rounded-lg border border-border bg-background/40 p-4 ${i < 3 ? "lg:col-span-2" : "lg:col-span-3"}`}
-            >
-              <h4 className="mb-1 text-sm font-semibold text-foreground">{sp.title}</h4>
-              <p className="flex-1 text-sm leading-relaxed text-muted-foreground">{sp.detail}</p>
-              {sp.lien && (
-                <div className="mt-1">
-                  <LienProjet lien={sp.lien} contexte={sp.title} />
-                </div>
+        {(youtubeId || sousProjets || points.length > 0) && (
+          <details open={ouvert} className="group mt-3">
+            <summary className="text-link cursor-pointer list-none rounded-md [&::-webkit-details-marker]:hidden">
+              <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform group-open:rotate-180" />
+              {sousProjets ? `Les ${sousProjets.length} projets` : "Détails techniques"}
+              <span className="sr-only"> : {projet.title}</span>
+            </summary>
+            <div className="space-y-6 pb-3 pt-2">
+              {points.length > 0 && <ListePuces items={points} />}
+              {youtubeId && <YouTubeFacade id={youtubeId} title={`${projet.title} — trailer`} />}
+              {sousProjets && (
+                <ul className="space-y-5">
+                  {sousProjets.map((sp) => (
+                    <li key={sp.title}>
+                      <h4 className="font-semibold">{sp.title}</h4>
+                      <p className="mt-1 text-[0.9375rem] leading-relaxed text-muted-foreground">{sp.detail}</p>
+                      {sp.lien && <LienProjet lien={sp.lien} contexte={sp.title} />}
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
-          ))}
-        </div>
-      )}
+          </details>
+        )}
 
-      <div className="mt-auto pt-5">
-        <ListeTags items={projet.stack} />
         {liens.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-x-6 border-t border-border pt-2">
+          <div className="flex flex-wrap gap-x-6">
             {liens.map((l) => (
               <LienProjet key={l.href} lien={l} contexte={projet.title} />
             ))}
@@ -101,6 +89,7 @@ const FILTRES: { tag: Tag | null; label: string; total: number }[] = [
 
 const Projets = () => {
   // Le filtre vit dans l'URL (/projets?theme=Offensif) : partageable et conservé au rechargement.
+  const { hash } = useLocation()
   const [params, setParams] = useSearchParams()
   const filtre = TAGS.find((t) => t === params.get("theme")) ?? null
   const visibles = filtre ? PROJETS.filter((p) => p.tags.includes(filtre)) : PROJETS
@@ -145,11 +134,9 @@ const Projets = () => {
             <section key={section.id} aria-labelledby={`section-${section.id}`}>
               <h2 id={`section-${section.id}`} className="section-title">{section.titre}</h2>
               <p className="mb-6 mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">{section.intro}</p>
-              <div className="grid gap-5 lg:grid-cols-2">
-                {repartir(projets).map(({ projet, large }) => (
-                  <CarteProjet key={projet.id} projet={projet} large={large} />
-                ))}
-              </div>
+              {projets.map((projet) => (
+                <LigneProjet key={projet.id} projet={projet} ouvert={hash === `#${projet.id}`} />
+              ))}
             </section>
           )
         })}

@@ -85,7 +85,6 @@
     @apply inline-flex min-h-11 items-center gap-1.5 text-sm font-medium transition-colors hover:text-primary;
   }
   /* Titres larges : axe de largeur d'Archivo. */
-  .titre-hero,
   .titre-page {
     @apply font-bold;
     font-size: clamp(2.25rem, 5vw, 3.75rem);
@@ -93,18 +92,144 @@
     line-height: 1.06;
     letter-spacing: -0.03em;
   }
-  .titre-hero {
-    font-size: clamp(2.125rem, 5.7vw, 4.25rem);
-  }
   .section-title {
     @apply text-2xl font-semibold tracking-tight text-foreground md:text-3xl;
     font-stretch: 110%;
   }
   .tag {
-    @apply rounded border border-border px-2 py-0.5 text-[0.8125rem] text-muted-foreground;
+    @apply rounded-full bg-accent/10 px-2.5 py-0.5 text-[0.8125rem] font-medium text-accent;
+  }
+  [data-offensif] .tag {
+    @apply bg-primary/10 text-primary;
   }
 
-  /* Route du parcours (accueil). Chaque étape dessine le trait qui mène à la suivante. */
+  /* ----- Accueil : la loupe ----- */
+  .hero {
+    --x: 78%;
+    --y: 38%;
+    --r: clamp(70px, 23vw, 230px);
+    @apply relative z-10 flex flex-col justify-between overflow-hidden bg-background;
+    min-height: max(38rem, calc(100svh - 4rem));
+    transition: --r 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: ouvrir 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  @media (min-width: 640px) {
+    .hero {
+      --y: 46%;
+      --r: clamp(110px, 15vw, 270px);
+    }
+  }
+  .hero[data-attaque] {
+    --r: 160vmax;
+  }
+  .hero-couche {
+    @apply absolute inset-0 flex flex-col justify-center pb-[22vh] pl-5 sm:pl-[5vw];
+  }
+  .hero-envers {
+    @apply pointer-events-none;
+    background: #e0474c;
+    color: hsl(var(--background));
+    clip-path: circle(var(--r) at var(--x) var(--y));
+  }
+  .hero-titre {
+    @apply font-bold;
+    font-size: min(13vw, 14rem, 23svh);
+    font-stretch: 118%;
+    line-height: 0.95;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+  }
+  .hero-titre > span:not(.sr-only) {
+    display: block;
+  }
+  .hero-pied {
+    @apply relative mt-auto flex flex-wrap items-end justify-between gap-5 px-5 pb-9 transition-colors duration-300 sm:px-[5vw];
+  }
+  .hero[data-attaque] .hero-pied {
+    color: hsl(var(--background));
+  }
+  .hero-btn {
+    @apply border border-foreground/40 bg-background text-foreground hover:border-foreground;
+  }
+  .hero-btn-plein {
+    @apply bg-foreground text-background hover:bg-foreground/85;
+  }
+
+  /* ----- Accueil : sommaire, lumière et lignes ----- */
+  .lumiere {
+    @apply pointer-events-none fixed inset-0;
+    background: radial-gradient(560px at var(--mx, 70%) var(--my, 40%), hsl(var(--accent) / 0.1), transparent 75%);
+  }
+  .sommaire {
+    --teinte: color-mix(in oklab, hsl(var(--accent)), hsl(var(--primary)) calc(var(--avance) * 100%));
+    @apply relative mt-10 hidden lg:block;
+  }
+  .sommaire::before,
+  .sommaire::after {
+    content: "";
+    @apply absolute bottom-5 left-1.5 top-5 w-0.5 bg-border;
+  }
+  .sommaire::after {
+    background: var(--teinte);
+    transform: scaleY(var(--avance));
+    transform-origin: top;
+    transition: transform 0.3s;
+  }
+  .sommaire a {
+    @apply relative flex min-h-11 items-center rounded-none pl-8 font-medium text-muted-foreground transition-[color,padding] duration-200 hover:text-foreground;
+  }
+  .sommaire a::before {
+    content: "";
+    @apply absolute left-0 z-10 h-3.5 w-3.5 rounded-full border-2 border-border bg-background transition-colors;
+  }
+  .sommaire a[data-passe]::before {
+    border-color: var(--teinte);
+    background: var(--teinte);
+  }
+  .sommaire a[aria-current] {
+    @apply pl-10 font-semibold text-foreground;
+  }
+  .sommaire a[aria-current]::before {
+    @apply bg-foreground;
+    border-color: var(--teinte);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--teinte) 28%, transparent);
+  }
+  .ligne {
+    @apply relative grid gap-x-6 gap-y-3 rounded-xl py-5 transition-[opacity,background-color] duration-200 sm:grid-cols-[9rem_minmax(0,1fr)] lg:-mx-5 lg:px-5;
+  }
+  .ligne h3 {
+    @apply transition-colors;
+  }
+  .visuel {
+    @apply block aspect-[16/10] w-full max-w-xs rounded-lg border border-border bg-card;
+  }
+  @media (hover: hover) and (min-width: 1024px) {
+    .lignes:hover .ligne:not(:hover) {
+      opacity: 0.45;
+    }
+    .ligne:hover {
+      @apply bg-muted/60;
+    }
+    .ligne:hover h3 {
+      @apply text-accent;
+    }
+    .ligne[data-offensif]:hover h3 {
+      @apply text-primary;
+    }
+  }
+  .contact-mail {
+    @apply mt-5 inline-block rounded-none border-b-[3px] border-primary font-bold transition-colors hover:text-primary;
+    font-size: clamp(1.35rem, 3.4vw, 2.25rem);
+    font-stretch: 112%;
+    letter-spacing: -0.03em;
+  }
+  /* Rappel discret de la loupe : le point rouge qui ferme chaque titre de page. */
+  .titre-page::after {
+    content: "";
+    @apply ml-[0.12em] inline-block h-[0.2em] w-[0.2em] rounded-full bg-primary;
+  }
+
+  /* Route du parcours (page Parcours). Chaque étape dessine le trait qui mène à la suivante. */
   .route {
     --noeud: 0.875rem;
     @apply grid lg:grid-cols-7;
@@ -160,6 +285,14 @@
   }
 }
 
+@property --r {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@keyframes ouvrir {
+  from { --r: 0px; }
+}
 @keyframes tracer-x {
   from { transform: scaleX(0); }
 }
