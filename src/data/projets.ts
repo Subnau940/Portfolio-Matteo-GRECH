@@ -71,6 +71,24 @@ export const PROJETS: Projet[] = [
     liens: [{ label: "Documentation", href: `${DOCS_URL}/projets/ia-heretic/`, kind: "doc" }],
   },
   {
+    id: "esp32-handshake-wpa2",
+    title: "ESP32 : capture de handshake WPA2",
+    contexte: "perso",
+    resume:
+      "Un ESP32 transformé en outil d'audit Wi-Fi avec interface web embarquée, testé uniquement sur mon propre réseau : de la reconnaissance jusqu'au crack hors ligne.",
+    points: [
+      "Capture des quatre messages EAPOL, identifiés par leurs bits Key Information, et extraction du PMKID",
+      "Blocage des trames de deauth par le SDK contourné en surchargeant sa fonction de contrôle à l'édition de liens",
+      "Export .cap généré par le firmware, exploitable dans Wireshark et aircrack-ng",
+      "Conclusion défensive : mot de passe long et aléatoire, WPA3 et PMF (802.11w)",
+    ],
+    tags: ["Offensif", "Dev", "Documentation"],
+    statut: "Terminé",
+    annee: "2026",
+    stack: ["ESP32", "Arduino", "802.11", "WPA2", "aircrack-ng", "Wireshark"],
+    liens: [{ label: "Documentation", href: `${DOCS_URL}/projets/esp32-wifi-handshake/`, kind: "doc" }],
+  },
+  {
     id: "writeups-ctf",
     title: "Writeups CTF & base de connaissances",
     contexte: "perso",
